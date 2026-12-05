@@ -11,7 +11,35 @@ function write(rows){return new Promise((ok,no)=>{const t=db.transaction("data",
 function save(){const snapshot=E.copy(s);queued++;const job=queue.catch(()=>{}).then(()=>write([["current",snapshot]]));queue=job;job.then(()=>{queued--;persistError=false;},()=>{queued--;persistError=true;notify("未能存檔，請先匯出 JSON；不要關閉頁面。");});return job;}
 window.addEventListener("beforeunload",e=>{if(queued||persistError){e.preventDefault();e.returnValue="";}});
 const currentDay=()=>reportDate||E.today(), role=()=>SPIRITS[s.cfg.role], roleName=(i=s.cfg.role)=>s.cfg.names[i]||SPIRITS[i].name;
-function speak(text,user=true){if(!s.cfg.voice)return;if(!("speechSynthesis" in window)||!("SpeechSynthesisUtterance" in window)){if(user)notify("此裝置無法播放，請讀取文字。");return;}try{const u=new SpeechSynthesisUtterance(text);u.lang="zh-TW";u.rate=s.cfg.rate;u.volume=s.cfg.volume;const local=speechSynthesis.getVoices().filter(x=>x.localService && /^zh/i.test(x.lang));const v=local.find(x=>x.voiceURI===s.cfg.voiceURI)||local.find(x=>/^zh[-_]TW$/i.test(x.lang))||local[0];if(!v){if(user)notify("沒有可用的本機繁中語音，請讀取文字。");return;}u.voice=v;u.onerror=()=>{if(user)notify("語音無法播放，畫面文字仍可讀。");};speechSynthesis.cancel();speechSynthesis.speak(u);}catch{if(user)notify("語音無法播放，請讀取畫面文字。");}}
+let activeSpeech=null;
+const nativeChinese=syn=>syn.getVoices().filter(v=>v.localService===true&&/^zh(?:[-_]|$)/i.test(v.lang));
+function refreshVoiceChoices(){
+ const syn=window.speechSynthesis, select=document.querySelector('#prefs select[name="voiceURI"]');if(!syn||!select)return;
+ const value=select.value||s?.cfg.voiceURI||"";
+ const voices=nativeChinese(syn);
+ const empty=new Option(voices.length?"自動選擇本機中文語音":"尚未找到本機中文語音","");
+ select.replaceChildren(empty,...voices.map(v=>new Option(v.name+"（"+v.lang+"）",v.voiceURI)));
+ select.value=voices.some(v=>v.voiceURI===value)?value:"";
+}
+window.speechSynthesis?.addEventListener("voiceschanged",refreshVoiceChoices);
+function speak(text,user=true){
+ if(!s.cfg.voice)return;
+ const syn=window.speechSynthesis, U=window.SpeechSynthesisUtterance;
+ if(!syn||!U){if(user)notify("這個瀏覽器未提供原生語音，仍可讀文字。");return;}
+ try{
+  const voices=nativeChinese(syn), v=voices.find(x=>x.voiceURI===s.cfg.voiceURI)||voices.find(x=>/^zh[-_]TW$/i.test(x.lang))||voices[0];
+  if(!v){if(user)notify("尚未找到本機中文語音。請確認 iPhone 有可試聽的中文聲音，回到此頁再試。");return;}
+  if(s.cfg.volume===0){if(user)notify("App 語音音量為零，請先在設定調高。");return;}
+  if(syn.speaking||syn.pending||activeSpeech){if(user)notify("上一句仍在播放，請等一下再試。");return;}
+  const u=new U(text);u.voice=v;u.lang=v.lang;u.rate=s.cfg.rate;u.volume=s.cfg.volume;activeSpeech=u;
+  const fail=e=>{if(activeSpeech!==u)return;clearTimeout(timer);activeSpeech=null;if(user&&!["interrupted","canceled"].includes(e))notify(e==="not-allowed"?"此裝置需要手動播放。請回「今日」再點一次播放語音。":"本機聲音沒有成功播放。請試其他本機中文聲音；仍可讀文字。");};
+  const timer=setTimeout(()=>{if(activeSpeech===u&&!syn.speaking){fail("timeout");}},4500);
+  u.onstart=()=>clearTimeout(timer);
+  u.onend=()=>{if(activeSpeech===u){clearTimeout(timer);activeSpeech=null;}};
+  u.onerror=e=>fail(e.error);
+  try{syn.speak(u);}catch(e){fail("failed");}
+ }catch(e){if(user)notify("無法啟動本機語音，仍可讀文字。");}
+}
 function ping(){if(!s.cfg.sound)return;try{const ac=new (window.AudioContext||window.webkitAudioContext)();const o=ac.createOscillator(),v=ac.createGain();o.type="sine";o.frequency.value=610;v.gain.setValueAtTime(.055,ac.currentTime);v.gain.exponentialRampToValueAtTime(.001,ac.currentTime+.17);o.connect(v).connect(ac.destination);o.start();o.stop(ac.currentTime+.18);o.onended=()=>ac.close().catch(()=>{});}catch{}}
 const face={"開啟":0,"任務":0,"事件":2,"完成":1,"未完":3,"升級":4,"成就":4,"就寢":3,"回歸":1};
 function say(ev,auto=false){said=ev;expr=face[ev];if(auto&&["開啟","事件","升級","成就","回歸"].includes(ev))speak(phrase(),false);}
