@@ -24,7 +24,9 @@ case "ev":if(r?.event&&((r.event.state==="offer"&&["accepted","skip"].includes(v
 case "swap":if(r&&E.substitute(r)){say("事件");save();render();}else notify("今天沒有其他合適選項；可直接略過。");break;
 case "boss":if(r&&r.day%7===0){r.boss=!r.boss;if(r.boss)say("完成");save();render();}break;
 case "settle":{if(!r)break;const first=!r.settled,st=E.stats(r);if(first&&st.unreported===r.tasks.length&&!r.boss&&r.event?.state!=="done")throw Error("先回報至少一項；尚未回報不算未完成。");const prev=E.totals(s).level;r.settled=true;if(first&&E.totals(s).level>prev){say("升級",true);motion="shine";ping();}else if(first&&E.MARKS[r.day]){say("成就",true);motion="shine";}else if(first&&st.done<st.total)say("未完");if(first)await save();render();notify("本日 +"+E.points(r).exp+" EXP｜完成 "+st.done+"/"+st.total+"｜尚未回報 "+st.unreported+"。修正時只重算這一天，不追加。");break;}
-case "role":s.cfg.role=Number(v);save();render();break;
+case "role":stopSpeech();s.cfg.role=Number(v);previewFace=0;save();render();break;
+case "previewMood":if(/^[0-4]$/.test(v)){previewOpened=true;previewFace=Number(v);render(true);}break;
+case "previewSpeech":speak(spiritPreviewLines[s.cfg.role][previewFace]);break;
 case "alias":s.cfg.names[s.cfg.role]=$("#roleAlias").value.trim();s.cfg.call=$("#playerCall").value.trim();await save();render();notify("稱呼已儲存。");break;
 case "milestone":selected=v;month=v.slice(0,7);go("story");break;
 case "date":selected=v;render();break;
