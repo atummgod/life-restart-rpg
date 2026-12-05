@@ -2,3 +2,57 @@
 .spirit-preview{border-top:1px solid var(--line);margin-top:12px}.preview-scene{display:grid;grid-template-columns:minmax(68px,100px) minmax(0,1fr);align-items:center;gap:10px;margin:9px 0}.preview-scene img{display:block;width:100%;border-radius:12px}.preview-scene blockquote{margin:0;line-height:1.5;font-size:15px;color:var(--gold)}.preview-faces button{font-size:14px;flex:1 1 auto}.rolegrid small{display:block;line-height:1.35}.rolegrid button{min-width:0}.rolegrid img{aspect-ratio:12/11}@media(max-width:355px){.rolegrid{grid-template-columns:repeat(2,minmax(0,1fr))}.banner{gap:8px;grid-template-columns:60px minmax(0,1fr)}.task select{width:88px}}/* Keep date, file and speech-picker native controls inside narrow grid tracks. */
 .stack,label{min-width:0;grid-template-columns:minmax(0,1fr)}.stack>*{min-width:0}label>input:not([type=checkbox]),label>textarea,label>select{width:100%;min-width:0}input[type=date],input[type=time],input[type=file]{min-inline-size:0;max-inline-size:100%;overflow:hidden}.compare figure{margin:0;min-width:0}.card{overflow-wrap:anywhere}.stack button{white-space:normal}[data-voice-control]{padding:5px 8px;min-height:44px;font-size:.82rem;margin:4px 5px 0 0}[data-voice-fallback]{margin-top:8px;padding:8px;border:1px solid var(--line);border-radius:9px}[data-voice-fallback] p+ p{font-weight:650;user-select:text}
 .recorded-voice{margin-top:.65rem;min-width:0}.recorded-voice audio{display:block;width:100%;max-width:20rem;min-width:0;height:44px;margin-top:.3rem}
+
+.spark-scene{
+  padding:14px;
+  border-color:#9a7655;
+  background:
+    radial-gradient(ellipse at 90% 0,#69464b 0,transparent 55%),
+    linear-gradient(140deg,#332c49,#211c31 67%);
+}
+.spark-scene-head{display:grid;grid-template-columns:58px minmax(0,1fr);align-items:center;gap:10px}
+.spark-scene-head img{display:block;width:100%;border-radius:10px}
+.spark-cue{color:var(--gold);font-size:13px;font-weight:700;letter-spacing:.04em}
+.spark-passage{margin:9px 0 4px;font-size:15px;line-height:1.45;color:#fae1bd}
+.spark-scene details{border-top:1px solid #8f6d52}
+.spark-scene summary,.spark-task summary,.spark-history summary,.legacy-panel>summary{
+  min-height:44px;align-content:center;padding:9px 0
+}
+.spark-plan{display:grid;gap:8px;margin-bottom:12px}
+.spark-plan-head{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;align-items:end}
+.spark-plan-head label{font-size:13px;color:var(--dim)}
+.spark-rest{line-height:1.2}
+.spark-status{padding:0 1px}
+.spark-task{
+  min-width:0;
+  border:1px solid var(--line);
+  border-left:3px solid #b38a62;
+  border-radius:12px;
+  padding:9px 11px;
+  background:#242038;
+  overflow-wrap:anywhere;
+}
+.spark-task h3{margin:2px 0 3px;font-size:17px;line-height:1.3}
+.spark-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin-top:7px}
+.spark-actions button{min-width:0;line-height:1.2;padding:6px;font-size:15px}
+.spark-actions button:only-child{grid-column:span 2}
+.spark-min{margin-top:4px}
+.spark-counts{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;margin-top:8px}
+.spark-counts>div{padding:7px 2px;text-align:center;background:#19152a;border-radius:8px;font-size:13px}
+.spark-counts b{display:block;font-size:18px;color:var(--mint)}
+.spark-history details{border-top:1px solid var(--line)}
+.spark-history details ul{margin:2px 0 6px;padding-left:20px;overflow-wrap:anywhere}
+.spark-history details li span{display:block;font-size:13px;color:var(--dim)}
+.spark-history details button{margin-bottom:8px}
+.legacy-tasks{min-width:0;margin:0;padding:0;border:0}
+#legacyStory{scroll-margin-top:10px}
+@media(max-width:430px){
+  .spark-scene{padding:11px}
+  .spark-passage{font-size:14px}
+  .spark-task .small{line-height:1.4}
+}
+
+.spark-clear-fields{border:1px solid #63577b;border-radius:10px;padding:.4rem .7rem;min-width:0}
+.spark-clear-fields legend{font-size:.85rem}.spark-clear-fields .spark-clear{display:flex;align-items:center;gap:.55rem;min-height:44px}
+.spark-clear-fields input[type=checkbox]{width:1.1rem;height:1.1rem;accent-color:#edc279}
+.spark-memory,.spark-teaser{border-left:2px solid #cbb07e;padding-left:.65rem}

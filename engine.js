@@ -38,7 +38,11 @@ function validate(b) {
  const int=(x,min,max)=>Number.isInteger(x)&&x>=min&&x<=max;
  const key=x=>typeof x==="string"&&/^[\w-]{1,100}$/.test(x)&&!["__proto__","prototype","constructor"].includes(x);
  const isStatus=x=>Object.hasOwn(STATUS,x);
- if(!only(b,["schema","salt","cfg","cycles","days","journal","legacy","lastSeen"])||b.schema!==1||!key(b.salt)||!obj(b.cfg)||!obj(b.days)||!obj(b.journal)||!Array.isArray(b.cycles)||!b.cycles.length||b.cycles.length>1000)throw Error("不是相容的 V1 備份。");
+ if(!only(b,["schema","salt","cfg","cycles","days","journal","legacy","lastSeen","spark"])||b.schema!==1||!key(b.salt)||!obj(b.cfg)||!obj(b.days)||!obj(b.journal)||!Array.isArray(b.cycles)||!b.cycles.length||b.cycles.length>1000)throw Error("不是相容的 V1 備份。");
+ if(Object.hasOwn(b,"spark")){
+   const spark=typeof module==="object"?require("./spark.js"):g.Spark;
+   spark.validate(b.spark);
+ }
  const c=b.cfg;
  if(!int(c.role,0,3)||!int(c.chance,0,100)||!int(c.threshold,50,1000)||!obj(c.names)||!Object.entries(c.names).every(([k,v])=>/^[0-3]$/.test(k)&&str(v,28))||!str(c.call,24)||!str(c.reward,100)||!["voice","anim","sound","remind"].every(k=>typeof c[k]==="boolean")||!str(c.voiceURI,350)||!Number.isFinite(c.rate)||c.rate<.5||c.rate>1.5||!Number.isFinite(c.volume)||c.volume<0||c.volume>1||!/^([01]\d|2[0-3]):[0-5]\d$/.test(c.sleep)||!Array.isArray(c.custom)||c.custom.length>24||!c.custom.every(t=>obj(t)&&key(t.id)&&str(t.cat,8)&&str(t.label,70)&&int(t.attr,0,6)&&Array.isArray(t.types)&&t.types.length&&t.types.every(v=>int(v,0,3))))throw Error("設定格式不符。");
  const ids=new Set();for(const x of b.cycles){if(!obj(x)||!key(x.id)||ids.has(x.id)||!validDate(x.start)||(x.end!=null&&(!validDate(x.end)||x.end<x.start))||!LIMITS.includes(x.length)||!Array.isArray(x.pauses)||x.pauses.length>500||!x.pauses.every(p=>obj(p)&&validDate(p.from)&&p.from>=x.start&&(p.to===null||(validDate(p.to)&&p.to>=p.from))))throw Error("週期資料有誤。");ids.add(x.id);}
@@ -47,5 +51,30 @@ function validate(b) {
  if(b.lastSeen!==""&&!validDate(b.lastSeen))throw Error("最近使用日期格式有誤。");
  const l=b.legacy;if(l!==null){if(!obj(l)||!key(l.id)||!validDate(l.start)||!validDate(l.through)||l.through<l.start||!obj(l.base)||!["level","exp","attr","push","squat"].every(k=>int(l.base[k],0,1e7))||l.base.level<1||!str(l.base.title,40)||!Array.isArray(l.rows)||l.rows.length>180||new Set(l.rows.map(r=>r?.date)).size!==l.rows.length||!l.rows.every(r=>obj(r)&&validDate(r.date)&&r.date>=l.start&&r.date<=l.through&&int(r.day,1,180)&&(r.done===null||int(r.done,0,24))&&(r.total===null||int(r.total,0,24))&&(r.exp===null||int(r.exp,0,1000))&&(r.done===null||r.done<=r.total)&&Array.isArray(r.tasks)&&r.tasks.length<=24&&r.tasks.every(t=>obj(t)&&str(t.label,70)&&isStatus(t.state))))throw Error("歷史基準格式不符。");}return b;
 }
-const api={LIMITS,MARKS,ATTR,TYPES,STATUS,pool,events,bosses,id,copy,validDate,today,taiTime,diff,add,rand,fresh,presentCycle,cycleAt,buildTasks,getDay,retype,substitute,eventInfo,points,totals,usable,setPause,newCycle,stats,validate};if(typeof module==="object")module.exports=api;else g.Core=api;
+function parseImport(text){
+ const p=JSON.parse(text);
+ if(p?.format==="life-rpg-history-v1"){
+   if(!p.history)throw Error("歷史檔缺少歷史基準。");
+   const t=fresh(p.history.start);
+   t.legacy=p.history;
+   validate(t);
+   return {kind:"legacy",data:t.legacy};
+ }
+ if(p?.format!=="life-rpg-backup-v1")throw Error("不認得此檔案。請選擇人生重啟系統匯出的 JSON。");
+ return {kind:"backup",data:validate(p.data)};
+}
+function exportBackup(s,date=today()){
+ return JSON.stringify({format:"life-rpg-backup-v1",exported:date,data:validate(s)},null,2);
+}
+function mergeHistory(s,history,date=today()){
+ if(s.legacy)throw Error("歷史基準已存在，未重複匯入。");
+ if(history.through>=date)throw Error("歷史截止日不能是今天或未來。");
+ if(Object.keys(s.days).some(d=>d<=history.through))throw Error("歷史日期已有當地回報；未覆蓋，請先保留原始備份。");
+ const next=copy(s);
+ next.legacy=copy(history);
+ const first=next.cycles[0];
+ if(next.cycles.length===1&&!Object.keys(next.days).length&&first.start>history.start)first.start=history.start;
+ return validate(next);
+}
+const api={LIMITS,MARKS,ATTR,TYPES,STATUS,pool,events,bosses,id,copy,validDate,today,taiTime,diff,add,rand,fresh,presentCycle,cycleAt,buildTasks,getDay,retype,substitute,eventInfo,points,totals,usable,setPause,newCycle,stats,validate,parseImport,exportBackup,mergeHistory};if(typeof module==="object")module.exports=api;else g.Core=api;
 })(globalThis);
