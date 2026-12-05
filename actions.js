@@ -11,14 +11,13 @@ async function doImport(){const p=importPending;if(!p)return;if(p.kind==="backup
 await swapState(x,E.copy(s));notify("真實歷史已移轉，既有 EXP 不重複計分。");}
 nav.addEventListener("click",e=>{const b=e.target.closest("[data-tab]");if(b&&s){go(b.dataset.tab);if(tab==="today"&&!said){say("任務");render();}}});
 root.addEventListener("change",async e=>{if(!s)return;try{const t=e.target;if(t.dataset.report)taskState(t.dataset.report,t.value);else if(t.id==="daytype"){const r=E.getDay(s,currentDay());if(!E.retype(s,r,Number(t.value)))throw Error("已回報或已接受支線，保留原任務。");say("任務");save();render();}else if(t.id==="importFile"){importPending=null;const f=t.files?.[0];if(f){if(f.size>90*1024*1024)throw Error("備份超過 90 MB。");importPending=parseImport(await f.text());}$("#importPreview").innerHTML=previewHTML();}}catch(e){if($("#importPreview"))$("#importPreview").innerHTML="";notify(e.message||"無法處理所選資料。");}});
-root.addEventListener("submit",async e=>{e.preventDefault();if(!s)return;const f=e.target,args=new FormData(f);try{if(f.id==="prefs"){s.cfg.chance=Number(args.get("chance"));s.cfg.threshold=Number(args.get("threshold"));s.cfg.reward=String(args.get("reward")).trim();s.cfg.sleep=String(args.get("sleep"));s.cfg.voiceURI=String(args.get("voiceURI"));s.cfg.rate=Number(args.get("rate"));s.cfg.volume=Number(args.get("volume"));for(const k of ["remind","anim","sound","voice"])s.cfg[k]=$("#"+k).checked;if(!s.cfg.voice)window.speechSynthesis?.cancel();await save();render();maybeBed();notify("設定已儲存。");}
+root.addEventListener("submit",async e=>{e.preventDefault();if(!s)return;const f=e.target,args=new FormData(f);try{if(f.id==="prefs"){s.cfg.chance=Number(args.get("chance"));s.cfg.threshold=Number(args.get("threshold"));s.cfg.reward=String(args.get("reward")).trim();s.cfg.sleep=String(args.get("sleep"));s.cfg.rate=Number(args.get("rate"));s.cfg.volume=Number(args.get("volume"));for(const k of ["remind","anim","sound","voice"])s.cfg[k]=$("#"+k).checked;if(!s.cfg.voice)stopSpeech();await save();render();maybeBed();notify("設定已儲存。");}
 else if(f.id==="custom"){if(s.cfg.custom.length>=24)throw Error("最多 24 筆自訂任務。");const label=String(args.get("label")).trim();if(!label)throw Error("請輸入任務名稱。");s.cfg.custom.push({id:E.id(),label,cat:String(args.get("category")),attr:+args.get("attr"),types:[+args.get("type")]});await save();render();notify("已加入之後產生的任務清單。");}
 else if(f.id==="journal"){const d=selected;if(!d||d>E.today())return;const file=$("#journalPhoto").files?.[0];const p=file?await photo(file):args.has("remove")?null:s.journal[d]?.photo||null;s.journal[d]=Object.assign({photo:p},Object.fromEntries(["feeling","habit","fitness","work","keep"].map(k=>[k,String(args.get(k)||"")])));await save();render();notify("階段紀錄已存在本機。");}}catch(e){notify(e.message||"儲存失敗");}});
 root.addEventListener("click",async e=>{const b=e.target.closest("[data-action]");if(!s||!b)return;const a=b.dataset.action,v=b.dataset.value,d=currentDay(),r=tab==="today"?E.getDay(s,d):null;
 try{
 switch(a){
 case "task":{const q=r?.tasks.find(t=>t.id===v);if(q)taskState(v,q.state==="done"?"none":"done");break;}
-case "play":speak(phrase());break;
 case "now":go("today");reportDate="";render();break;
 case "ev":if(r?.event&&((r.event.state==="offer"&&["accepted","skip"].includes(v))||(r.event.state==="accepted"&&["done","skip"].includes(v)))){r.event.state=v;say(v==="done"?"完成":v==="accepted"?"事件":"任務");save();render();}break;
 case "swap":if(r&&E.substitute(r)){say("事件");save();render();}else notify("今天沒有其他合適選項；可直接略過。");break;
@@ -26,7 +25,6 @@ case "boss":if(r&&r.day%7===0){r.boss=!r.boss;if(r.boss)say("完成");save();ren
 case "settle":{if(!r)break;const first=!r.settled,st=E.stats(r);if(first&&st.unreported===r.tasks.length&&!r.boss&&r.event?.state!=="done")throw Error("先回報至少一項；尚未回報不算未完成。");const prev=E.totals(s).level;r.settled=true;if(first&&E.totals(s).level>prev){say("升級",true);motion="shine";ping();}else if(first&&E.MARKS[r.day]){say("成就",true);motion="shine";}else if(first&&st.done<st.total)say("未完");if(first)await save();render();notify("本日 +"+E.points(r).exp+" EXP｜完成 "+st.done+"/"+st.total+"｜尚未回報 "+st.unreported+"。修正時只重算這一天，不追加。");break;}
 case "role":stopSpeech();s.cfg.role=Number(v);previewFace=0;save();render();break;
 case "previewMood":if(/^[0-4]$/.test(v)){previewOpened=true;previewFace=Number(v);render(true);}break;
-case "previewSpeech":speak(spiritPreviewLines[s.cfg.role][previewFace]);break;
 case "alias":s.cfg.names[s.cfg.role]=$("#roleAlias").value.trim();s.cfg.call=$("#playerCall").value.trim();await save();render();notify("稱呼已儲存。");break;
 case "milestone":selected=v;month=v.slice(0,7);go("story");break;
 case "date":selected=v;render();break;
